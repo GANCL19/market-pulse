@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caleb AI Market Pulse</title>
+<meta name="claude:search" content="Caleb AI Market Pulse, a dark neon US big-cap stock market leadership dashboard for phones. It shows index levels, a radial chart of S&P 500 sector returns, Magnificent 7 and top stock moves, industry rotation by ETF, key macro indicators, catalysts and risk notes, with English and Chinese labels. Similar to a trading terminal or daily market recap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4fa;--panel:#ffffff;--line:#dde6ee;--ink:#0b1726;--dim:#5b6b7c;--up:#059669;--dn:#e11d48;--ac:#0891b2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 8% 0%,rgba(6,182,212,.22),transparent 38%),radial-gradient(circle at 95% 8%,rgba(37,99,235,.18),transparent 42%),radial-gradient(circle at 50% 100%,rgba(6,182,212,.12),transparent 50%),linear-gradient(rgba(37,99,235,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.07) 1px,transparent 1px);background-size:100% 100%,100% 100%,100% 100%,28px 28px,28px 28px;background-attachment:fixed;min-height:100vh;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.d{font-family:"Chakra Petch",sans-serif;margin:0}
+.m{font-family:"JetBrains Mono",ui-monospace,monospace}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--dim)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);cursor:pointer;min-height:40px;padding:0 14px}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:rgba(238,244,250,.82);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 0}
+.logo{font:700 clamp(17px,4.6vw,24px)/1.05 "Chakra Petch";letter-spacing:.5px}
+.logo small{display:block;font-size:11px;color:var(--dim);letter-spacing:1px;margin-top:2px}
+.logo b{background:linear-gradient(90deg,#0891b2,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.asof{color:var(--dim);font-size:12px;margin-left:auto;text-align:right;line-height:1.3}
+.lang{display:flex}.lang button{min-height:34px;padding:0 10px;font-size:13px}
+.lang .on{background:var(--ac);color:#ffffff;border-color:var(--ac)}
+.tick{overflow:hidden;border-top:1px solid var(--line);white-space:nowrap}
+.tick div{display:inline-block;padding:7px 0;animation:mv 45s linear infinite}
+.tick span{margin-right:22px;font-size:13px}
+@keyframes mv{to{transform:translateX(-50%)}}
+nav{display:flex;gap:6px;padding:8px 0;overflow-x:auto}
+nav button{flex:none;font-size:14px}
+nav .on{box-shadow:0 0 0 3px rgba(8,145,178,.12);background:#ecfeff;border-color:var(--ac);color:var(--ac)}
+</style>
+<header>
+ <div class="wrap top">
+  <div class="logo">CALEB AI <b>MARKET PULSE</b></div>
+  <div class="asof m" id="asof"></div>
+  <div class="lang"><button id="en" class="on">EN</button><button id="zh">中文</button></div>
+ </div>
+ <div class="tick m"><div id="tick"></div></div>
+ <div class="wrap"><nav id="nav"></nav></div>
+</header>
+
+<style>
+.idx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.idx div{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px -14px rgba(8,145,178,.4);padding:10px}
+.idx div:last-child{border-color:#a5d8e6;background:linear-gradient(135deg,#ecfeff,#fff)}
+.idx small{color:var(--dim);display:block;font-size:12px}
+.idx strong{font:600 17px "JetBrains Mono",monospace;display:block}
+@media(max-width:700px){.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.idx div:last-child{grid-column:1/-1}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 24px -12px rgba(8,145,178,.25);margin-top:12px;padding:12px}
+.card h2{font-size:18px;margin-bottom:6px}
+.sub{font-size:12px;color:var(--dim);margin:-4px 0 6px}
+#radial{width:100%;height:auto;display:block}
+.flow{stroke-dasharray:6 6;animation:fl 1.2s linear infinite}
+.flow.out{animation-direction:reverse}
+@keyframes fl{to{stroke-dashoffset:-24}}
+.node{cursor:pointer}
+.det{min-height:44px;font-size:14px;color:var(--dim);border-top:1px solid var(--line);padding-top:8px}
+.det b{color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.row{display:grid;grid-template-columns:3.4em minmax(0,7em) minmax(0,1fr) 4.6em;gap:8px;align-items:center;padding:5px 0;font-size:14px}
+.row span:nth-child(2){color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:8px;display:flex}
+.bar i{display:block;height:100%;background:var(--up)}
+.bar i.n{background:var(--dn)}
+.row em{font-style:normal;text-align:right}
+</style>
+<main class="wrap">
+<section id="v0">
+<style>
+.vd{margin-top:12px;border-radius:12px;padding:16px 18px;display:flex;gap:14px;align-items:center;color:#fff}
+.vd.off{background:linear-gradient(120deg,#9f1239,#e11d48)}.vd.on{background:linear-gradient(120deg,#047857,#10b981)}.vd.mx{background:linear-gradient(120deg,#334155,#64748b)}
+.vd .md{flex:none;font:700 13px "Chakra Petch";letter-spacing:1px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);padding:6px 12px;border-radius:99px;white-space:nowrap}
+.vd p{margin:0;font-size:16px;line-height:1.45}.vd small{display:block;font-size:11px;opacity:.85;letter-spacing:.5px;margin-bottom:2px}
+@media(max-width:600px){.vd{flex-direction:column;align-items:flex-start}}
+.idx .pt{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.idx .pt>span:first-child{font-weight:600}
+.idx .w5{display:block;font:12px "JetBrains Mono",monospace;color:var(--dim);margin-top:2px}
+.fg2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:600px){.fg2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fg2 div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.fg2 small{color:var(--dim);font-size:12px}.fg2 b{font:600 15px "JetBrains Mono",monospace}
+.fg2 .hot{border-color:#fecdd3;background:#fff5f6}
+.brd .bb{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 6px}
+.brd .bb i{display:block}.brd .bl{display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:6px}
+.drv{list-style:none;margin:0;padding:0}
+.drv li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.drv li:first-child{border-top:0}
+.drv .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
+.drv .ic.u{background:#ecfdf5;color:var(--up)}.drv .ic.d{background:#fff1f2;color:var(--dn)}.drv .ic.m{background:#eef2ff;color:#4338ca}
+.drv b{display:block;font-size:15px}.drv span{font-size:14px;color:var(--dim)}
+.fx h2 svg{vertical-align:-3px;margin-right:6px}
+</style>
+ <div class="vd" id="vd"></div>
+ <div class="idx" id="idx"></div>
+
+ <div class="two">
+  <div class="card">
+   <h2 id="secT"></h2><p class="sub" id="secS"></p>
+   <svg id="radial" role="img" aria-label="S&P 500 sector returns"></svg>
+   <div class="det" id="det"></div>
+  </div>
+  <div class="card"><h2 id="rankT"></h2><div id="rank"></div></div>
+ </div>
+
+<style>
+.fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.fx{grid-template-columns:minmax(0,1fr)}}
+.fx ul{margin:0;padding:0;list-style:none}
+.fx li{padding:7px 0 7px 22px;position:relative;font-size:14px;border-top:1px solid var(--line)}
+.fx li::before{content:"";position:absolute;left:2px;top:14px;width:9px;height:9px;border-radius:50%}
+.good{border-color:#a7f3d0}.good li::before{background:var(--up)}
+.bad{border-color:#fecdd3}.bad li::before{background:var(--dn)}
+.good h2{color:var(--up)}.bad h2{color:var(--dn)}
+</style>
+ <div class="fx">
+  <div class="card good"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span id="supT"></span></h2><ul id="sup"></ul></div>
+  <div class="card bad"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><span id="riskT"></span></h2><ul id="risk"></ul></div>
+ </div>
+</section>
+
+<style>
+.tvw{height:640px;pointer-events:none}.tvo{height:520px}
+@media(max-width:700px){.tvw{height:480px}.tvo{height:560px}}
+.tvn{color:var(--dim);font-size:14px;padding:40px 16px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+.tva{font-size:12px;color:var(--dim)}.tva a{color:var(--ac)}
+</style>
+<section id="v1" hidden>
+ <div class="card"><h2 id="hmT"></h2><p class="sub" id="hmS"></p><div class="tvw" id="tvHeat"></div></div>
+ <div class="card"><h2 id="moT"></h2><div class="tvo" id="tvOver"></div></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:400;font-size:12px}
+td.m,td .m{font-family:"JetBrains Mono",monospace}
+td small{display:block;color:var(--dim);font-size:12px}
+.etf{color:var(--ac)}
+.scroll{overflow-x:auto}
+.mag{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.spot{margin-top:12px;border-radius:12px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center;color:#fff;box-shadow:0 10px 30px -14px rgba(8,145,178,.6)}
+.spot.g{background:linear-gradient(120deg,#047857,#0891b2)}.spot.r{background:linear-gradient(120deg,#be123c,#7c3aed)}
+.spot small{grid-column:1/-1;font:600 12px Inter,sans-serif;letter-spacing:.5px;opacity:.85}
+.spot .pc{font:700 clamp(34px,8vw,52px)/1 "JetBrains Mono",monospace}
+.spot .nm b{font:700 22px "Chakra Petch";display:block}.spot .nm span{opacity:.9;font-size:14px}
+.spot p{grid-column:1/-1;margin:4px 0 0;font-size:15px}
+.spot .ch{background:rgba(255,255,255,.2);color:#fff}
+.ch{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:#e6f6fa;color:#0e7490;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.mv{padding:10px 0;border-bottom:1px solid var(--line)}.mv:last-child{border-bottom:0}
+.mv .t{display:flex;align-items:center;gap:8px}
+.mv .t b{font-family:"JetBrains Mono",monospace;min-width:3.6em}
+.mv .t .nm{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .t em{font:600 15px "JetBrains Mono",monospace;font-style:normal}
+.mv .bar2{height:5px;border-radius:3px;margin:6px 0 4px;background:#eef2f6}.mv .bar2 i{display:block;height:100%;border-radius:3px}
+.mv p{margin:0;font-size:13px;color:var(--dim)}.mv p span{font-family:"JetBrains Mono",monospace;color:var(--ink);margin-right:6px}
+.mag div{border:1px solid var(--line);background:#f7fafc;padding:9px;border-radius:8px}
+.mag b{font-family:"JetBrains Mono",monospace}
+.mag small{color:var(--dim);display:block}
+</style>
+<section id="v2" hidden>
+ <div class="spot" id="spot"></div>
+ <div class="card"><h2 id="magT"></h2><div class="mag" id="mag"></div></div>
+ <div class="two">
+  <div class="card"><h2 id="stkT" class="up"></h2><div id="stk"></div></div>
+  <div class="card"><h2 id="losT" class="dn"></h2><div id="los"></div></div>
+ </div>
+</section>
+<style>
+.isp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.isp div{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:var(--panel)}
+.isp .g{border-color:#a7f3d0;background:linear-gradient(135deg,#ecfdf5,#fff)}.isp .r{border-color:#fecdd3;background:linear-gradient(135deg,#fff1f2,#fff)}
+.isp small{font-size:12px;color:var(--dim);display:block}.isp b{font:700 19px "Chakra Petch";display:block;margin:2px 0}
+.isp em{font:600 22px "JetBrains Mono",monospace;font-style:normal}.isp span{font-size:13px;color:var(--dim);margin-left:6px}
+#rmap{width:100%;display:block}
+.qc{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.q-L{background:#dcfce7;color:#166534}.q-B{background:#ffedd5;color:#9a3412}.q-up{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}.q-dn{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}.q-W{background:#fef3c7;color:#92400e}.q-G{background:#fee2e2;color:#991b1b}.q-I{background:#dbeafe;color:#1e40af}
+.ir{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.8fr));gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ir:last-child{border-bottom:0}
+.ir .nm b{display:block;font-size:15px}.ir .nm small{font-family:"JetBrains Mono",monospace;color:var(--ac);font-size:12px;margin-right:6px}
+.ir .c{text-align:center;border-radius:6px;padding:7px 2px;font:600 14px "JetBrains Mono",monospace}
+.ih{font-size:12px;color:var(--dim);padding-bottom:4px}.ih .c{font:12px Inter,sans-serif;padding:0}
+@media(max-width:600px){.ir{grid-template-columns:repeat(3,minmax(0,1fr))}.ir .nm{grid-column:1/-1}.ih .nm{display:none}}
+</style>
+<section id="v3" hidden>
+ <div class="isp" id="isp"></div>
+ <div class="card"><h2 id="indT"></h2><div id="ind"></div></div>
+</section>
+
+<style>
+.cat{display:grid;gap:8px}
+.cat div{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;align-items:start;font-size:14px}
+.cat time{border:1px solid var(--ac);color:var(--ac);text-align:center;font:700 13px/1.15 "Chakra Petch";padding:5px 0}
+.cat b{display:block}
+.cat span{color:var(--dim)}
+</style>
+<style>
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,44%),1fr));gap:12px;margin-top:4px}
+.kc{position:relative;border-radius:14px;padding:14px 16px 12px;background:var(--panel);border:1px solid transparent;background-image:linear-gradient(var(--panel),var(--panel)),linear-gradient(135deg,#67e8f9,#818cf8 55%,#e0e7ff);background-origin:border-box;background-clip:padding-box,border-box;box-shadow:0 10px 28px -18px rgba(37,99,235,.55)}
+.kc .hd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.kc .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,#ecfeff,#eef2ff);color:#4f46e5}
+.kc .vl{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px;flex-wrap:wrap}
+.kc .vl strong{font:700 clamp(17px,4.6vw,26px)/1 "JetBrains Mono",monospace;letter-spacing:-.5px}
+.kc .ch{font:600 13px "JetBrains Mono",monospace;padding:3px 8px;border-radius:99px}
+.kc .ch.up{background:#ecfdf5}.kc .ch.dn{background:#fff1f2}
+.kc svg{display:block;width:100%;height:46px;margin:6px 0 4px}
+.kc .pr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12px;color:var(--dim)}
+.kc .pr b{display:block;font:600 13px "JetBrains Mono",monospace}
+.tl{position:relative;margin:6px 0 0;padding-left:22px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;border-radius:2px;background:linear-gradient(#22d3ee,#818cf8,#c7d2fe)}
+.ev{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:#f8fbff;border:1px solid #e3ebf5}
+.ev::before{content:"";position:absolute;left:-20px;top:16px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #818cf8;box-shadow:0 0 0 4px rgba(129,140,248,.18)}
+.ev.now{background:linear-gradient(135deg,#ecfeff,#eef2ff);border-color:#a5b4fc}.ev.now::before{border-color:#06b6d4;box-shadow:0 0 0 5px rgba(6,182,212,.25)}
+.ev.past{opacity:.55}
+.ev time{font:700 13px/1.2 "Chakra Petch";color:#4338ca;text-align:center;background:#eef2ff;border-radius:8px;padding:6px 0}
+.ev time span{display:block;font-size:18px}
+.ev b{display:block;font-size:15px}.ev p{margin:0}.ev p span{font-size:14px;color:var(--dim)}
+.ev .dl{font:600 12px Inter,sans-serif;padding:3px 9px;border-radius:99px;background:#eef2ff;color:#4338ca;white-space:nowrap}
+.ev.now .dl{background:#06b6d4;color:#fff}
+@media(max-width:600px){.kc{padding:12px 10px 10px}.kc .hd{font-size:12px}.kc .ic{display:none}.kc .pr{gap:4px}.ev{grid-template-columns:54px minmax(0,1fr)}.ev .dl{grid-column:2;justify-self:start}}
+</style>
+<section id="v4" hidden>
+ <div class="card"><h2 id="kiT"></h2><p class="sub" id="kiS"></p><div class="kg" id="ki"></div></div>
+ <div class="card"><h2 id="catT"></h2><div class="tl" id="cat"></div></div>
+</section>
+
+<style>
+.ed{margin-top:12px}
+.ed h3{font:700 16px "Chakra Petch";color:var(--ac);margin:14px 0 4px}
+.er{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto 10.5em;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.er b{font-family:"JetBrains Mono",monospace}
+.er small{display:block;color:var(--dim);font-size:12px}
+.er em{font-style:normal;text-align:right;font-family:"JetBrains Mono",monospace}
+@media(max-width:600px){.er{grid-template-columns:3.6em minmax(0,1fr) auto}.er em{grid-column:2/-1;text-align:left;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.er em small{display:inline}}
+.bd{font-size:12px;padding:2px 7px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.bd.b{color:#b45309;border-color:#fde68a}.bd.a{color:#2563eb;border-color:#bfdbfe}
+.big{border-left:3px solid var(--ac);padding-left:8px}
+.src{font-size:12px;color:var(--dim);margin-top:10px}
+.src a{color:var(--ac)}
+</style>
+<section id="v5" hidden>
+ <div class="card"><h2 id="ernT"></h2><p class="sub" id="ernS"></p><div class="ed" id="ern"></div>
+ <p class="src" id="ernSrc"></p></div>
+</section>
+
+<style>
+.cf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.cf{grid-template-columns:minmax(0,1fr)}}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg label{display:grid;gap:4px;font-size:13px;color:var(--dim);align-content:start}
+.cf{align-items:start}
+.fg .w{grid-column:1/-1}
+.fg input,.fg select{font:16px "JetBrains Mono",monospace;color:var(--ink);background:#f7fafc;border:1px solid var(--line);padding:9px 10px;min-height:44px;width:100%}
+.fg input:focus,.fg select:focus{outline:2px solid var(--ac);outline-offset:0}
+.dir{display:flex}.dir button{flex:1;min-height:44px}
+.dir .on.l{background:#ecfdf5;border-color:var(--up);color:var(--up)}
+.dir .on.s{background:#fff1f2;border-color:var(--dn);color:var(--dn)}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.out div{border:1px solid var(--line);background:#f7fafc;padding:10px}
+.out small{display:block;color:var(--dim);font-size:12px}
+.out strong{font:600 18px "JetBrains Mono",monospace;display:block}
+.out .x{font-size:12px;color:var(--dim);font-family:"JetBrains Mono",monospace}
+.warn{color:#b45309;font-size:13px;min-height:18px;margin:8px 0 0}
+.cf h3{font:700 15px "Chakra Petch";color:var(--ac);margin:14px 0 8px}
+.rb{display:flex;gap:6px}.rb button{flex:1;min-height:40px;font-family:"JetBrains Mono",monospace}
+.rb .on{border-color:var(--ac);color:var(--ac)}
+.out .act{font-family:"Chakra Petch";letter-spacing:1px}
+.rp{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px;box-shadow:0 6px 24px -12px rgba(8,145,178,.25)}
+.rp h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0;padding:16px 14px;font:600 18px Inter,sans-serif;background:#ecfeff;border-bottom:1px solid var(--line)}
+.rp h2.sell{background:#fde4e6;color:#b3261e}.rp h2.buy{background:#e3f2e5;color:#1d6b34}
+.rp .bg{min-width:130px;text-align:center}.rp .bg:not(.s){background:#1d6b34}.rp .bg.s{background:#b3261e}
+.rw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rw:last-child{border-bottom:0}
+.rw>label,.rw>.k{flex:1 1 9em;font-weight:600;font-size:15px}
+.rw small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+.rw .v{font:600 16px "JetBrains Mono",monospace;text-align:right}
+.rw input,.rw select{font:16px "JetBrains Mono",monospace;color:var(--ink);background:#f7fafc;border:1px solid var(--line);border-radius:6px;padding:8px 9px;width:132px;text-align:right;min-height:42px}
+.rw select{text-align:left;width:auto;font-family:Inter,sans-serif}
+.pr{display:flex;gap:6px}.pr input{width:100px}
+.rw.sec{background:#f7fafc}.rw.sec .k{color:var(--up)}.rw.sec.stop .k{color:var(--dn)}
+.bg{display:inline-block;padding:3px 10px;border-radius:99px;font:700 12px Inter,sans-serif;color:#fff;background:var(--up)}.bg.s{background:var(--dn)}
+.chips{display:flex;gap:6px;justify-content:flex-end;flex-basis:100%}
+.chips button{min-height:36px;padding:0 12px;border-radius:6px;font-family:"JetBrains Mono",monospace;color:var(--ac)}
+.chips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.rw .ab{min-height:42px;padding:0 10px;border-radius:6px;color:var(--ac)}
+.blue{color:#2563eb}.big{font-size:20px!important}
+.rnote{padding:10px 14px;color:var(--dim);font-size:13px}.rnote ul{margin:4px 0 0;padding-left:18px}
+.rmsg{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:#fff7e0;color:#8a5a00;font-size:14px}
+.rmsg:empty{display:none}
+.ro{font:16px "JetBrains Mono",monospace;color:var(--ink);background:#eef4fa;border:1px solid var(--line);padding:9px 10px;min-height:44px;display:flex;align-items:center}
+.fg .hint{font-size:12px;color:var(--dim)}
+.qw{display:flex;gap:6px}.qw input{flex:1}.qw .ab{min-height:44px;color:var(--ac)}
+.fg label>span .bg{vertical-align:middle;margin-left:4px}
+.cf .card h3{font:700 16px "Chakra Petch";margin:16px 0 8px}
+.out strong.act{font-family:"Chakra Petch";letter-spacing:1px}
+.rdir{display:flex}.rdir button{min-height:38px;border-radius:0}
+.rdir .on.l{background:var(--up);color:#fff;border-color:var(--up)}.rdir .on.s{background:var(--dn);color:#fff;border-color:var(--dn)}
+</style>
+<section id="v6" hidden>
+ <div class="cf">
+  <div class="card">
+   <h2 id="rT"></h2><p class="sub" id="rS"></p>
+   <div class="fg">
+    <div class="dir w" id="rdirB"><button data-d="1" class="l on" id="rbL"></button><button data-d="-1" class="s" id="rbS"></button></div>
+    <label><span id="rOt"></span><span class="ro" id="rOtB"></span></label>
+    <label><span id="rMkL"></span><select id="rmk"><option value="0">US stocks</option><option value="1">SGX</option><option value="2">HKSE</option><option value="3">KLSE</option></select></label>
+    <label><span id="rCapL"></span><input id="rcap" inputmode="decimal" value="USD 10,000"></label>
+    <label><span id="rRkL"></span><input id="rrk" inputmode="decimal" value="3%"><small class="hint" id="rra"></small></label>
+    <label><span id="rEL"></span><input id="rent" inputmode="decimal" value="USD 100"></label>
+    <label><span><span id="rQL"></span> <span class="bg" id="rqm"></span></span><span class="qw"><input id="rq" type="number" inputmode="numeric" min="0" step="1"><button type="button" class="ab" id="rqa"></button></span><small class="hint" id="rqh"></small></label>
+    <label><span id="rTL"></span><input id="rtp" inputmode="decimal" value="USD 110"></label>
+    <label><span id="rTpL"></span><input id="rtpp" inputmode="decimal"></label>
+    <div class="rb w" id="rch"><button data-r="2">2R</button><button data-r="3">3R</button><button data-r="4">4R</button><button data-r="5">5R</button></div>
+    <label><span id="rSL"></span><input id="rsp" inputmode="decimal"></label>
+    <label><span id="rSpL"></span><input id="rspp" inputmode="decimal" value="5%"></label>
+    <label><span id="rMgL"></span><input id="rmg" inputmode="decimal" value="10%"></label>
+    <label><span id="rLvL"></span><span class="ro" id="rlv"></span></label>
+   </div>
+  </div>
+  <div class="card">
+   <h2 id="rRes"></h2>
+   <div class="out">
+    <div><small id="rAk"></small><strong id="ract" class="act"></strong></div>
+    <div><small id="rQk"></small><strong id="rqo"></strong></div>
+    <div><small id="rCvk"></small><strong id="rcv"></strong></div>
+    <div><small id="rMrk"></small><strong id="rmr"></strong><span class="x" id="rmrs"></span></div>
+    <div><small id="rRRk"></small><strong id="rrr" class="blue"></strong></div>
+    <div><small id="rRtk"></small><strong id="rrt"></strong></div>
+    <div><small id="rCpk"></small><strong class="up" id="rcp"></strong><span class="x" id="rcpS"></span></div>
+    <div><small id="rClk"></small><strong class="dn" id="rcl"></strong><span class="x" id="rclS"></span></div>
+    <div><small id="rFpk"></small><strong class="up" id="rfp"></strong><span class="x" id="rfpS"></span></div>
+    <div><small id="rFlk"></small><strong class="dn" id="rfl"></strong><span class="x" id="rflS"></span></div>
+    <div><small id="rRck"></small><strong class="dn" id="rrc"></strong><span class="x" id="rrcS"></span></div>
+   </div>
+   <p class="rmsg" id="rmsg" role="status"></p>
+  </div>
+ </div>
+ <div class="cf">
+  <div class="rp">
+   <h2 id="rslH" class="sell"></h2>
+   <div class="rw"><span class="k" id="rA2"></span><span class="bg s" id="rslA"></span></div>
+   <div class="rw"><span class="k" id="rSp2"></span><span class="v dn" id="rslS"></span></div>
+   <div class="rw"><span class="k" id="rLp2"></span><span class="v blue" id="rslL"></span></div>
+   <div class="rw"><span class="k" id="rQ2"></span><span class="v" id="rslQ"></span></div>
+   <div class="rw"><span class="k">GTD</span><span class="v" id="rG1"></span></div>
+   <div class="rnote" id="rgap"></div>
+  </div>
+  <div class="rp">
+   <h2 id="rocH" class="sell"></h2>
+   <div class="rw"><span class="k" id="rA3"></span><span class="bg s" id="rocA"></span></div>
+   <div class="rw"><span class="k" id="rCapK"></span><span class="v" id="rocC"></span></div>
+   <div class="rw sec"><span class="k" id="rOL"></span></div>
+   <div class="rw"><span class="k" id="rTl"></span><span class="v up" id="rocT"></span></div>
+   <div class="rw sec stop"><span class="k" id="rOS"></span></div>
+   <div class="rw"><span class="k" id="rSp3"></span><span class="v dn" id="rocS"></span></div>
+   <div class="rw"><span class="k" id="rSl3"></span><span class="v blue" id="rocL"></span></div>
+   <div class="rw"><span class="k" id="rQ3"></span><span class="v" id="rocQ"></span></div>
+   <div class="rw"><span class="k">GTD</span><span class="v" id="rG2"></span></div>
+  </div>
+ </div>
+ <p class="sub" style="margin-top:10px" id="rN"></p>
+</section>
+
+<style>
+footer{color:var(--dim);font-size:13px;padding:20px 0 30px}
+</style>
+<footer><p id="disc"></p></footer>
+</main>
+
+<script>
+{
+// ===== Market snapshot: Fri Dec 11, 2026 US close =====
+const D={
+ asof:{en:'Tue Dec 15, 2026 · US close',zh:'2026年12月15日（周二）美股收盘'},
+ vd:{mood:'off',en:'All 11 sectors fell as hotter core inflation pushed January Fed-hike odds near 83%; Oracle and Cloudflare bucked the slide.',zh:'核心通胀走高令美联储 1 月加息概率升至约 83%，11 个板块全线下跌；甲骨文与 Cloudflare 逆市大涨。'},
+ idx:[['S&P 500',6893.46,-1.30,-5.01,-91.12],['Nasdaq',23106.43,-.87,-3.83,-202.32],['Dow 30',47713.51,-1.62,-5.96,-786.04],['Russell 2000',2585.55,-1.34,-4.82,-35.03],['SMH · Semis',409.58,-1.28,null,-5.30]],
+ sec:[['XLRE','Real estate','房地产',-.07],['XLU','Utilities','公用事业',-.59],['XLK','Technology','科技',-.80],['XLC','Communication','通信',-.80],['XLP','Staples','必需消费',-1.29],['XLV','Health care','医疗',-1.41],['XLY','Consumer disc.','可选消费',-1.53],['XLF','Financials','金融',-1.58],['XLI','Industrials','工业',-1.81],['XLB','Materials','材料',-2.24],['XLE','Energy','能源',-2.30]],
+ mag:[['TSLA',366.18,1.00],['META',657.72,-.22],['AMZN',250.87,-.95],['MSFT',422.28,-1.38],['AAPL',327.68,-1.50],['GOOG',258.92,-1.57],['NVDA',119.22,-3.56]],
+ stk:[['NET','Cloudflare','Cybersecurity',343.54,10.27,'Signed a 7-year AI computing deal worth more than $8.6B with a US AI company.','与一家美国 AI 公司签署为期 7 年、价值逾 86 亿美元的 AI 算力协议。','网络安全'],
+      ['ORCL','Oracle','AI cloud',108.32,9.86,'Q2 beat: adjusted EPS $2.04 vs $1.89 expected; cloud revenue up 80%.','第二财季超预期：调整后 EPS 2.04 美元（预期 1.89），云收入增长 80%。','AI 云'],
+      ['CBRS','Cerebras','AI chips',108.97,6.80,'AI infrastructure names rebounded; no company news reported.','AI 基础设施股反弹，公司无新消息。','AI 芯片'],
+      ['DDOG','Datadog','Cloud software',187.03,6.27,'Software rallied with Oracle and Cloudflare.','软件股随甲骨文、Cloudflare 走强。','云软件'],
+      ['OKTA','Okta','Cybersecurity',206.54,5.20,'Cybersecurity stocks rebounded after Cloudflare\'s deal.','Cloudflare 签约后网络安全股反弹。','网络安全'],
+      ['FLUT','Flutter','Online betting',70.58,5.14,'Bucked the selloff; no specific catalyst reported.','逆市上涨，未见具体催化因素。','在线博彩']],
+ los:[['AZO','AutoZone','Auto parts retail',2954.18,-5.7,'Fell with the broad selloff; no specific catalyst reported.','随大盘下跌，未见具体催化因素。','汽车零部件零售'],
+      ['QXO','QXO','Building distribution',null,-5.5,'No specific catalyst reported.','未见具体催化因素。','建材分销'],
+      ['JKHY','Jack Henry','Fintech',null,-5.4,'Extended its slide; down about 14% over the past month.','延续跌势，近一个月累计下跌约 14%。','金融科技'],
+      ['ULTA','Ulta Beauty','Beauty retail',null,-5.1,'No specific catalyst reported.','未见具体催化因素。','美妆零售'],
+      ['PFE','Pfizer','Pharma',26.64,-4.9,'Fell despite a Phase 3 win for its myeloma drug Elrexfio.','尽管骨髓瘤药物 Elrexfio 三期试验成功，股价仍下跌。','制药'],
+      ['EXPE','Expedia','Online travel',null,-4.9,'No specific catalyst reported.','未见具体催化因素。','在线旅游']],
+ ind:[['Cybersecurity','网络安全','CIBR',1.68,-5.13,14.52],['AI cloud infrastructure','AI 云基础设施','DTCR',1.21,0.82,-4.95],['Passenger airlines','客运航空','JETS',.81,4.17,-1.76],['Application software','应用软件','IGV',.62,-5.89,-2.42],['AI optical connectivity','AI 光通信','LYTE',.34,1.51,8.12],['Semiconductors','半导体','SMH',-1.28,-3.15,-11.33]],
+ ki:[['US 10Y Treasury','美国10年期国债','4.84%',-.02,-.17,-.28,'pp'],['US Dollar Index (DXY)','美元指数','105.72',-.19,0.94,2.07],['WTI crude oil','WTI 原油','76.08',-1.86,-7.55,-11.25],['Gold','黄金','3,738.10',1.31,-1.55,-2.98],['Silver','白银','43.14',2.42,-4.88,-7.94],['Bitcoin','比特币','45,355.44',-.75,-4.11,-30.07],['Ethereum','以太坊','1,403.85',1.48,-1.75,-22.83]],
+ sup:{en:['Oracle jumped almost 10% after its earnings beat and about $42 billion of new cloud contracts.','Cloudflare gained 10% on an AI computing deal worth over $8.6 billion; software and cybersecurity ETFs rose too.','The 10-year yield eased to 4.84%, and WTI fell to about $76, its lowest since early August.','Tesla rose 1% after EU states backed its assisted-driving rollout.'],
+      zh:['甲骨文业绩超预期并新增约 420 亿美元云合同，股价大涨近 10%。','Cloudflare 因价值逾 86 亿美元的 AI 算力协议上涨 10%，软件与网络安全 ETF 同步走高。','10 年期美债收益率回落至 4.84%，WTI 跌至约 76 美元，为 8 月初以来最低。','欧盟成员国支持辅助驾驶推广，特斯拉上涨 1%。']},
+ risk:{en:['Nvidia fell 3.6% to its lowest close since May 2025 after pausing some AI chip shipments to China.','Core PPI rose 0.4%, double the forecast, and futures put the odds of a January Fed hike near 83%.','Selling was broad: all 11 sector ETFs fell, led by energy, and about 81% of S&P 500 stocks closed lower.','The Dow lost ground for a fifth day, and both the Dow and Nasdaq are now down for 2026.'],
+       zh:['英伟达暂停向中国出货部分 AI 芯片，股价下跌 3.6%，创 2025 年 5 月以来最低收盘价。','核心 PPI 上涨 0.4%，为预期的两倍；期货显示美联储 1 月加息概率约 83%。','抛售面广：11 只板块 ETF 全部下跌，能源领跌，约 81% 的标普 500 成分股收低。','道指连跌五日，道指与纳指 2026 年以来均转为下跌。']},
+ ern:[['Mon','Dec 14',[['ORCL','Oracle','a',1.89,'301.7B',0,2.04],['ABVX','Abivax','a',null,null,1]]],
+      ['Tue','Dec 15',[['HEI','HEICO','a',1.65,null,0,1.77],['NDSN','Nordson','a',3.46,null,0,3.52],['WOR','Worthington Enterprises','a',null,null,0,0.90]]],
+      ['Wed','Dec 16',[['JBL','Jabil','b',3.54],['TTC','Toro','b'],['ABM','ABM Industries','b'],['LEN','Lennar','a',1.44]]],
+      ['Thu','Dec 17',[['MU','Micron','t',37.95,'805.5B'],['ACN','Accenture','b',3.90,'141.8B'],['CTAS','Cintas','t',1.36,'87.5B'],['NKE','Nike','a',.36,'50.6B'],['GIS','General Mills','b',.96],['FDS','FactSet','b',5.03],['KMX','CarMax','b'],['BB','BlackBerry','a']]],
+      ['Fri','Dec 18',[['DRI','Darden Restaurants','b',2.28],['CCL','Carnival','t',.23]]]],
+ cat:[['DEC 16',{en:['Retail sales (Nov)','Consumer spending and holiday demand.'],zh:['零售销售（11月）','消费支出与假日需求。']}],
+      ['DEC 16',{en:['S&P Global flash PMIs (Dec)','Early read on factory and services activity.'],zh:['标普全球 PMI 初值（12月）','制造业与服务业活动的早期信号。']}],
+      ['DEC 17',{en:['Jobless claims & housing starts (Nov)','Labour market health and homebuilding.'],zh:['首次申领失业救济与新屋开工（11月）','劳动力市场与住宅建设状况。']}],
+      ['DEC 18',{en:['UMich sentiment (Dec final)','Consumer mood and inflation expectations.'],zh:['密歇根消费者信心（12月终值）','消费者情绪与通胀预期。']}],
+      ['DEC 22',{en:['Consumer confidence (Dec)','Conference Board read on household outlook.'],zh:['谘商会消费者信心（12月）','家庭对经济前景的看法。']}],
+      ['DEC 23',{en:['PCE inflation (Nov) & Q3 GDP (third estimate)','The Fed\'s preferred inflation gauge, plus final growth figures.'],zh:['PCE 通胀（11月）与三季度 GDP（第三次估算）','美联储偏好的通胀指标及经济增长终值。']}]]
+};
+const T={
+en:{tabs:['Overview','Heatmap','Stock Moves','Industry Rotation','Macro & Events','Earnings Calendar','Risk:Reward Tool'],sec:'S&P 500 sectors · 1D',secS:'Green = up, red = down. Tap a sector.',tap:'Tap a sector to see its return.',rank:'Sector ranking · 1D',w5:'5D',best:'Best',worst:'Worst',vdL:'TODAY\'S VERDICT',moods:{on:'RISK-ON',mx:'MIXED',off:'RISK-OFF'},vix:'VIX (fear)',y10:'10Y yield',dxy:'Dollar (DXY)',oil:'Oil (WTI)',sup:'Supportive factors',risk:'Risk factors',
+ mag:'Magnificent 7 · 1D',stk:'Top gainers · 1D',los:'Top losers · 1D',spot:'MOVER OF THE DAY',cl:'Close',ind:'Industry rotation',indH:['Industry','1D','5D','20D'],rmT:'Rotation map',rmS:'Short-term rotation: right = stronger 1-month trend, up = stronger 1-week momentum. Hollow dot = below its 50-day average (mid-term downtrend). Based on closing prices.',q:{L:'Leading',W:'Weakening',G:'Lagging',I:'Improving',B:'Bounce in downtrend'},ax:['1-month trend →','↑ 1-week momentum'],ma:['Above 50MA','Below 50MA'],b5:'Strongest · 5D',w5b:'Weakest · 5D',ki:'Key indicators',kiS:'Latest close with 1-day change. The line shows the path from 20 days ago to today.',evd:{t:'Today',m:'Tomorrow',n:'In {n} days',p:'Done'},kiH:['Indicator','Latest','1D','5D','20D'],cat:'Upcoming events',
+ ern:'Earnings calendar · Dec 14–18',ernS:'US companies worth $2B+. EPS = consensus estimate; after a company reports, its actual adjusted EPS shows with beat or miss. Times can change — check the company before trading.',bmo:'Before open',amc:'After close',tba:'Time TBA',act:'Actual EPS',beat:'Beat',miss:'Miss',inl:'In line',eps:'EPS est.',cap:'Mkt cap',exp:'date not confirmed',
+ days:{Mon:'Mon',Tue:'Tue',Wed:'Wed',Thu:'Thu',Fri:'Fri'},src:'Source: StockTitan earnings week ahead (published Dec 11, 2026), EPS from Nasdaq consensus. Seeking Alpha\'s calendar could not be read directly.',
+ cf:{T:'CFD position calculator',S:'Set your risk and entry. Quantity, margin and orders are calculated; override any field you like.',set:'Trade setup:',L:'Long (BUY)',Sh:'Short (SELL)',ot:'Order type',otv:'Limit Order',cap:'Total capital ($)',rk:'Risk per trade (% of capital)',ra:'Risk amount: ',e:'Entry price ($)',tg:'Target price ($)',tgp:'Target (%)',st:'Stop price ($)',stp:'Stop (%)',q:'Quantity',auto:'Auto',man:'Manual',qa:'Calculated from risk ÷ stop distance',qm:'Auto would be ',mg:'CFD margin (%)',lv:'CFD Leverage',
+  res:'Results',act:'Action',cv:'Contract value',mr:'CFD margin required',mrs:'CFD margin (%): {m}% of contract value',rr:'Risk : Reward',rt:'Rating',rts:['Poor','Acceptable','Attractive'],cp:'Cash trade profit',cl:'Cash trade loss',ocv:'% of contract value',fp:'CFD trade profit',fl:'CFD margin loss',om:'% of CFD margin',rc:'Risk to total capital',
+  slH:'Order Type: Stop limit order',ocH:'Order Type: OCO order',sp:'Stop price',lp:'Limit price',qt:'Quantity',yes:'Yes',mk:'Market',capk:'Target limit cap',mx:'max',gp:'Stop-limit gap',gpH:['US stocks: USD 1.00','MY/SG stocks: 0.20 max','HK stocks: 0.20–0.40 (below HKD 500), 0.20–0.50 (above)','MY/SG stocks: 0.20 max'],wG:'Limit price and stop price must be different — set a stop-limit gap above 0.',ol:'OCO Limit Order',tl:'Target Limit Price',os:'OCO Stop Order',ospl:'Stop Price',osl:'Stop Limit Price',
+  gap:'<p style="margin:0 0 6px">The limit price and stop price must be different to improve the chance of the order filling in a volatile market.</p><p style="margin:0">Price gaps used:</p><ul><li><b>US stocks: USD 1.00.</b> The system will fill the order at the best available price within the USD 1.00 gap, improving the chance of execution in volatile markets.</li><li>MY/SG stocks: MYR/SGD 0.20 max</li><li>HK stocks below HKD 500: HKD 0.20–0.40</li><li>HK stocks above HKD 500: HKD 0.20–0.50</li></ul>',
+  wS:d=>'Stop must be '+(d>0?'below':'above')+' your entry price.',wT:d=>'Target must be '+(d>0?'above':'below')+' your entry price.',wM:v=>'Margin required ('+v+') exceeds your total capital. Reduce quantity.',wQ:(a,b)=>'Manual quantity risks '+a+', above your '+b+' risk limit.',wC:(a,b)=>'Target is '+a+'% from entry; this market allows an OCO limit up to '+b+'%.',
+  N:'Estimates only. Broker contract sizes, lot sizes, spreads and financing change the real numbers. CFDs are leveraged — losses can exceed margin.'},
+ hmT:'S&P 500 heatmap · live',hmS:'Box size = market value, colour = today\'s % change.',moT:'Market overview · live',tvNote:'Live data from TradingView, may be delayed. Other tabs show the last US close.',tvFail:'The live widget loads on calebgan.com. The Claude preview blocks outside widgets, so it can\'t show here.',
+ tvTabs:['Indices','Financial','Technology','Services'],
+ disc:'Educational only — not financial advice. Data is a snapshot of the Tue Dec 15, 2026 close taken from a shared market summary; it does not update live.'},
+zh:{tabs:['总览','热力图','个股异动','行业轮动','宏观与事件','财报日历','风险回报工具'],sec:'标普 500 板块 · 1日',secS:'绿色上涨，红色下跌。点击板块查看。',tap:'点击板块查看涨跌幅。',rank:'板块排名 · 1日',w5:'5日',best:'最强',worst:'最弱',vdL:'今日结论',moods:{on:'风险偏好',mx:'多空交织',off:'避险'},vix:'VIX（恐慌）',y10:'10年期收益率',dxy:'美元指数',oil:'原油（WTI）',sup:'利好因素',risk:'风险因素',
+ mag:'七巨头 · 1日',stk:'涨幅榜 · 1日',los:'跌幅榜 · 1日',spot:'今日焦点股',cl:'收盘',ind:'行业轮动',indH:['行业','1日','5日','20日'],rmT:'轮动图',rmS:'短期轮动：越靠右 = 1 个月趋势越强，越靠上 = 1 周动能越强。空心点 = 低于 50 日均线（中期下跌趋势）。基于收盘价。',q:{L:'领涨',W:'转弱',G:'落后',I:'改善',B:'下跌趋势中反弹'},ax:['1 个月趋势 →','↑ 1 周动能'],ma:['高于 50 日线','低于 50 日线'],b5:'5 日最强',w5b:'5 日最弱',ki:'关键指标',kiS:'最新收盘价及 1 日变化。曲线显示从 20 天前到今天的走势。',evd:{t:'今天',m:'明天',n:'{n} 天后',p:'已公布'},kiH:['指标','最新','1日','5日','20日'],cat:'近期财经日程',
+ ern:'财报日历 · 12月14–18日',ernS:'市值 20 亿美元以上的美国公司。EPS 为市场一致预期；公司公布后显示实际调整后 EPS 及是否超预期。时间可能变动，交易前请核实。',bmo:'盘前',amc:'盘后',tba:'时间待定',act:'实际 EPS',beat:'超预期',miss:'不及预期',inl:'符合预期',eps:'EPS 预期',cap:'市值',exp:'日期未确认',
+ days:{Mon:'周一',Tue:'周二',Wed:'周三',Thu:'周四',Fri:'周五'},src:'来源：StockTitan 财报周预览（2026年12月11日发布），EPS 为 Nasdaq 一致预期。无法直接读取 Seeking Alpha 的日历。',
+ cf:{T:'CFD 仓位计算器',S:'设置风险和开仓价，自动计算数量、保证金和订单；任何字段都可手动修改。',set:'交易设置：',L:'做多（买入）',Sh:'做空（卖出）',ot:'订单类型',otv:'限价单',cap:'总资金（$）',rk:'单笔风险（占资金 %）',ra:'风险金额：',e:'开仓价（$）',tg:'目标价（$）',tgp:'目标（%）',st:'止损价（$）',stp:'止损（%）',q:'数量',auto:'自动',man:'手动',qa:'按 风险 ÷ 止损距离 计算',qm:'自动数量应为 ',mg:'CFD 保证金（%）',lv:'CFD 杠杆倍数',
+  res:'计算结果',act:'操作',cv:'合约价值',mr:'所需 CFD 保证金',mrs:'CFD 保证金：合约价值的 {m}%',rr:'风险 : 回报',rt:'评级',rts:['差','可接受','有吸引力'],cp:'现金交易盈利',cl:'现金交易亏损',ocv:'占合约价值 %',fp:'CFD 交易盈利',fl:'CFD 保证金亏损',om:'占 CFD 保证金 %',rc:'占总资金风险',
+  slH:'订单类型：止损限价单',ocH:'订单类型：OCO 订单',sp:'止损价',lp:'限价',qt:'数量',yes:'是',mk:'市场',capk:'目标限价上限',mx:'最多',gp:'止损限价差',gpH:['美股：1.00 美元','马来西亚/新加坡股：最多 0.20','港股：0.20–0.40（低于 500 港元），0.20–0.50（高于）','马来西亚/新加坡股：最多 0.20'],wG:'限价与止损价必须不同，请设置大于 0 的止损限价差。',ol:'OCO 限价单',tl:'目标限价',os:'OCO 止损单',ospl:'止损价',osl:'止损限价',
+  gap:'<p style="margin:0 0 6px">限价与止损价必须不同，以提高在波动市场中的成交机会。</p><p style="margin:0">使用的价差：</p><ul><li><b>美股：1.00 美元。</b>系统会在 1.00 美元价差范围内以最佳可得价格成交，提高在波动市场中的成交机会。</li><li>马来西亚/新加坡股：最多 0.20 令吉/新元</li><li>港股低于 500 港元：0.20–0.40 港元</li><li>港股高于 500 港元：0.20–0.50 港元</li></ul>',
+  wS:d=>'止损价必须'+(d>0?'低于':'高于')+'开仓价。',wT:d=>'目标价必须'+(d>0?'高于':'低于')+'开仓价。',wM:v=>'所需保证金（'+v+'）超过总资金，请减少数量。',wQ:(a,b)=>'手动数量的风险为 '+a+'，超过你的风险上限 '+b+'。',wC:(a,b)=>'目标距开仓价 '+a+'%；该市场 OCO 限价上限为 '+b+'%。',
+  N:'仅为估算。券商的合约规格、每手数量、点差和隔夜费用会影响实际数字。CFD 带杠杆，亏损可能超过保证金。'},
+ hmT:'标普 500 热力图 · 实时',hmS:'方块大小 = 市值，颜色 = 当日涨跌幅。',moT:'市场概览 · 实时',tvNote:'实时数据来自 TradingView，可能有延迟。其他页面显示美股最近收盘数据。',tvFail:'实时组件在 calebgan.com 上加载。Claude 预览会拦截外部组件，因此此处无法显示。',
+ tvTabs:['指数','金融','科技','服务'],
+ disc:'仅供教育用途，不构成投资建议。数据为 2026年12月15日（周二）收盘快照，来自共享的市场摘要，不会实时更新。'}
+};
+let L='en',tab=0,sel=null;
+const $=id=>document.getElementById(id);
+const cls=v=>v>0?'up':v<0?'dn':'fl';
+const p=(v,u='%')=>`<span class="m ${cls(v)}">${v>0?'+':''}${v.toFixed(2)}${u}</span>`;
+const n=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function fixed(){
+ const h=[...D.idx.map(x=>[x[0],x[1],x[2]]),...D.mag].map(x=>`<span>${x[0]} ${n(x[1])} ${p(x[2])}</span>`).join('');
+ $('tick').innerHTML=h+h;
+}
+function radial(){
+ const svg=$('radial'),W=svg.clientWidth||340,H=Math.min(W,460),cx=W/2,cy=H/2,R=Math.min(W,H)/2-30,S=D.sec;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+ const mx=Math.max(...S.map(s=>Math.abs(s[3])));
+ let o=`<circle cx="${cx}" cy="${cy}" r="${R*.38}" fill="#ecfeff" stroke="#a5d8e6"/><circle cx="${cx}" cy="${cy}" r="${R*.44}" fill="none" stroke="#a5d8e6" stroke-dasharray="2 5"/>`;
+ S.forEach((s,i)=>{
+  const a=-Math.PI/2+i*2*Math.PI/S.length,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),x0=cx+R*.46*Math.cos(a),y0=cy+R*.46*Math.sin(a),
+   v=s[3],c=v>0?'#059669':v<0?'#e11d48':'#5b6b7c',k=Math.abs(v)/mx,r=11+9*k;
+  o+=`<line class="flow ${v<0?'out':''}" x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${1+3*k}" opacity=".85"/>
+  <g class="node" data-i="${i}" tabindex="0"><circle cx="${x}" cy="${y}" r="${r+5}" fill="none" stroke="${c}" opacity="${sel===i?1:.3}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="${c}" stroke-width="2"/>
+  <text x="${x}" y="${y+4}" text-anchor="middle" fill="#0b1726" font-size="10.5" font-family="JetBrains Mono">${s[0]}</text></g>`;
+ });
+ const sp=D.idx[0][2];
+ o+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" fill="#0891b2" font-family="Chakra Petch" font-weight="700" font-size="${Math.max(14,R*.14)}">S&amp;P 500</text>
+ <text x="${cx}" y="${cy+16}" text-anchor="middle" fill="${sp<0?'#e11d48':'#059669'}" font-family="JetBrains Mono" font-size="15">${sp>0?'+':''}${sp.toFixed(2)}%</text>`;
+ svg.innerHTML=o;
+ if(sel==null){const b=S[0],w=S[S.length-1];$('det').innerHTML=`${T[L].best}: <b>${b[0]}</b> ${p(b[3])} &nbsp;·&nbsp; ${T[L].worst}: <b>${w[0]}</b> ${p(w[3])} &nbsp;·&nbsp; ${T[L].tap}`}
+ else{const s=S[sel];$('det').innerHTML=`<b>${s[0]} · ${L=='en'?s[1]:s[2]}</b> &nbsp; ${p(s[3])} &nbsp; #${sel+1}/11`}
+}
+function render(){
+ const t=T[L];document.documentElement.lang=L=='en'?'en':'zh-CN';
+ $('en').className=L=='en'?'on':'';$('zh').className=L=='zh'?'on':'';
+ $('asof').textContent=D.asof[L];
+ $('nav').innerHTML=t.tabs.map((x,i)=>`<button data-t="${i}" class="${i==tab?'on':''}">${x}</button>`).join('');
+ [['secT','sec'],['secS','secS'],['rankT','rank'],['supT','sup'],['riskT','risk'],['magT','mag'],['stkT','stk'],['indT','ind'],['kiT','ki'],['catT','cat'],['disc','disc']].forEach(([id,k])=>$(id).textContent=t[k]);
+ const mx=Math.max(...D.sec.map(s=>Math.abs(s[3])));
+ const v=D.vd||{mood:'mx',en:'',zh:''};$('vd').className='vd '+v.mood;$('vd').innerHTML=`<span class="md">${t.moods[v.mood]}</span><p><small>${t.vdL}</small>${v[L]}</p>`;
+ $('idx').innerHTML=D.idx.map(x=>{const a=Math.min(Math.abs(x[2])/2,1),c=x[2]>=0?'5,150,105':'225,29,72';return `<div style="background:linear-gradient(rgba(${c},${(.05+a*.14).toFixed(2)}),rgba(${c},${(.05+a*.14).toFixed(2)})),#fff;border-color:rgba(${c},${(.18+a*.3).toFixed(2)})"><small>${x[0]}</small><strong>${n(x[1])}</strong><span class="pt">${(()=>{const d=x[4]!=null?x[4]:x[1]-x[1]/(1+x[2]/100);return `<span class="m ${cls(d)}">${d>0?'+':''}${n(d)}</span>`})()} ${p(x[2])}</span><span class="w5">${t.w5} ${x[3]!=null?(x[3]>0?'+':'')+x[3].toFixed(2)+'%':'—'}</span></div>`}).join('');
+ $('rank').innerHTML=D.sec.map(s=>`<div class="row"><span class="m">${s[0]}</span><span>${L=='en'?s[1]:s[2]}</span><span class="bar"><i class="${s[3]<0?'n':''}" style="width:${Math.abs(s[3])/mx*100}%"></i></span><em>${p(s[3])}</em></div>`).join('');
+ $('sup').innerHTML=D.sup[L].map(x=>`<li>${x}</li>`).join('');
+ $('risk').innerHTML=D.risk[L].map(x=>`<li>${x}</li>`).join('');
+ $('mag').innerHTML=D.mag.map(x=>{const a=Math.min(Math.abs(x[2])/4,1),c=x[2]>=0?'5,150,105':'225,29,72';return `<div style="background:rgba(${c},${(.07+a*.5).toFixed(2)});border-color:rgba(${c},${(.2+a*.5).toFixed(2)})"><b>${x[0]}</b><small>${n(x[1])}</small>${p(x[2])}</div>`}).join('');
+ $('losT').textContent=t.los;
+ const th=x=>L=='zh'&&x[7]?x[7]:x[2],why=x=>L=='zh'?x[6]:x[5];
+ const all=[...D.stk,...(D.los||[])],top=all.reduce((a,b)=>Math.abs(b[4])>Math.abs(a[4])?b:a,all[0]);
+ $('spot').className='spot '+(top[4]<0?'r':'g');
+ $('spot').innerHTML=`<small>${t.spot}</small><div class="pc">${top[4]>0?'+':''}${top[4].toFixed(2)}%</div><div class="nm"><b>${top[0]} <span class="ch">${th(top)}</span></b><span>${top[1]}${top[3]!=null?' · '+t.cl+' $'+n(top[3]):''}</span></div><p>${why(top)}</p>`;
+ const mx2=Math.max(...all.map(x=>Math.abs(x[4])));
+ const mv=x=>`<div class="mv"><div class="t"><b>${x[0]}</b><span class="nm">${x[1]}<span class="ch">${th(x)}</span></span><em class="${cls(x[4])}">${x[4]>0?'+':''}${x[4].toFixed(2)}%</em></div><div class="bar2"><i style="width:${Math.abs(x[4])/mx2*100}%;background:${x[4]<0?'var(--dn)':'var(--up)'}"></i></div><p>${x[3]!=null?`<span>$${n(x[3])}</span>`:''}${why(x)}</p></div>`;
+ $('stk').innerHTML=D.stk.map(mv).join('');$('los').innerHTML=(D.los||[]).map(mv).join('');
+  const qd=x=>x[5]>=0?(x[4]>=0?(x[6]===-1?'B':'L'):'W'):(x[4]>=0?'I':'G'),inm=x=>L=='en'?x[0]:x[1],mac=x=>x[6]===1?`<span class="qc q-up">${t.ma[0]}</span>`:x[6]===-1?`<span class="qc q-dn">${t.ma[1]}</span>`:'';
+ const hc=v=>{const a=Math.min(Math.abs(v)/(Math.abs(v)>6?15:6),1),c=v>=0?'5,150,105':'225,29,72';return `background:rgba(${c},${(.06+a*.3).toFixed(2)});color:${v>=0?'#047857':'#be123c'}`};
+ const s5=[...D.ind].sort((a,b)=>b[4]-a[4]),bb=s5[0],ww=s5[s5.length-1];
+ $('isp').innerHTML=[[bb,'g',t.b5],[ww,'r',t.w5b]].map(([x,c,l])=>`<div class="${c}"><small>${l}</small><b>${inm(x)}</b><em class="${cls(x[4])}">${x[4]>0?'+':''}${x[4].toFixed(2)}%</em><span>${x[2]}</span></div>`).join('');
+ $('ind').innerHTML=`<div class="ir ih"><span class="nm">${t.indH[0]}</span>${t.indH.slice(1).map(h=>`<span class="c">${h}</span>`).join('')}</div>`+D.ind.map(x=>`<div class="ir"><span class="nm"><b>${inm(x)}</b><small>${x[2]}</small></span>${[x[3],x[4],x[5]].map(v=>`<span class="c" style="${hc(v)}">${v>0?'+':''}${v.toFixed(2)}%</span>`).join('')}</div>`).join('');
+ $('kiS').textContent=t.kiS;
+ const ICO={'US 10Y':'<path d="M4 18h16M6 18V9m4 9V6m4 12v-7m4 7V4"/>','US Dollar':'<path d="M12 3v18M16 7a4 3 0 0 0-4-2c-2 0-4 1-4 3s2 3 4 3 4 1 4 3-2 3-4 3a4 3 0 0 1-4-2"/>','WTI':'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>','Gold':'<path d="M4 19l3-8h10l3 8zM8 11l2-6h4l2 6"/>','Silver':'<circle cx="12" cy="12" r="8"/><path d="M9 12h6"/>','Bitcoin':'<path d="M8 6h6a3 3 0 0 1 0 6H8zm0 6h7a3 3 0 0 1 0 6H8zm0-6v12M10 4v2m3-2v2m-3 12v2m3-2v2"/>','Ethereum':'<path d="M12 3l6 9-6 4-6-4zm-6 10l6 8 6-8-6 4z"/>'};
+ $('ki').innerHTML=D.ki.map(x=>{const pp=x[6]==='pp',lv=parseFloat(String(x[2]).replace(/[^0-9.\-]/g,'')),back=c=>pp?lv-c:lv/(1+c/100);
+  const pts=[back(x[5]),back(x[4]),back(x[3]),lv],lo=Math.min(...pts),hi=Math.max(...pts),rg=hi-lo||1,W=220,H=46;
+  const xy=pts.map((v,i)=>[[0,.75,.95,1][i]*(W-8)+4,H-6-(v-lo)/rg*(H-12)]),up=x[5]>=0,col=up?'#059669':'#e11d48',gid='g'+x[0].replace(/\W/g,'');
+  const path=xy.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const ic=Object.keys(ICO).find(k=>x[0].startsWith(k));
+  const ch=(v)=>`${v>0?'+':''}${(+v).toFixed(2)}${pp?'pp':'%'}`;
+  return `<div class="kc"><div class="hd"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin:0">${ic?ICO[ic]:''}</svg></span>${L=='en'?x[0]:x[1]}</div>
+  <div class="vl"><strong>${x[2]}</strong><span class="ch ${cls(x[3])}">${ch(x[3])}</span></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${path} L${xy[3][0]} ${H} L${xy[0][0]} ${H} Z" fill="url(#${gid})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${xy[3][0]}" cy="${xy[3][1]}" r="3.5" fill="${col}"/></svg>
+  <div class="pr"><span>5D<b class="${cls(x[4])}">${ch(x[4])}</b></span><span>20D<b class="${cls(x[5])}">${ch(x[5])}</b></span></div></div>`}).join('');
+ const MO={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11},now=new Date(),td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ $('cat').innerHTML=D.cat.map(([d,c])=>{const[m,dd]=d.split(' ');let dt=new Date(td.getFullYear(),MO[m],+dd);if(dt-td<-180*864e5)dt.setFullYear(dt.getFullYear()+1);const n=Math.round((dt-td)/864e5);
+  const lab=n<0?t.evd.p:n==0?t.evd.t:n==1?t.evd.m:t.evd.n.replace('{n}',n);
+  return `<div class="ev ${n<0?'past':n<=1?'now':''}"><time>${m}<span>${dd}</span></time><p><b>${c[L][0]}</b><span>${c[L][1]}</span></p><span class="dl">${lab}</span></div>`}).join('');
+ $('ernT').textContent=t.ern;$('ernS').textContent=t.ernS;$('ernSrc').textContent=t.src;
+ const tm={b:['b',t.bmo],a:['a',t.amc],t:['',t.tba]};
+ $('ern').innerHTML=D.ern.map(([d,dt,rows])=>`<h3>${t.days[d]} · ${dt}</h3>`+rows.map(r=>`<div class="er${r[4]?' big':''}"><b>${r[0]}</b><span>${r[1]}${r[5]?`<small>${t.exp}</small>`:''}${r[4]?`<small>${t.cap} $${r[4]}</small>`:''}</span><span class="bd ${tm[r[2]][0]}">${tm[r[2]][1]}</span>${r[6]!=null?`<em class="${r[3]==null?'':r[6]>r[3]?'up':r[6]<r[3]?'dn':''}">$${r[6].toFixed(2)}<small>${t.act}</small>${r[3]!=null?`<small>${t.eps} $${r[3].toFixed(2)} · <b class="${r[6]>r[3]?'up':r[6]<r[3]?'dn':''}">${r[6]>r[3]?t.beat:r[6]<r[3]?t.miss:t.inl}</b></small>`:''}</em>`:`<em>${r[3]!=null?'$'+r[3].toFixed(2):'—'}<small>${t.eps}</small></em>`}</div>`).join('')).join('');
+ cfLabels();calc();
+ radial();
+ if(tab==1)tv();
+}
+let rdir=1,sM='pct',tM='price',ov=null;
+const GAP=[1,.2,.2,.2],CAPS=[15,20,20,30];
+const nv=id=>{const v=parseFloat(String($(id).value).replace(/[^0-9.\-]/g,''));return isNaN(v)?NaN:v};
+const CUR=['USD','SGD','HKD','RM'],cur=()=>CUR[+$('rmk').value||0];
+const U=(v,d=0)=>(v<0?'-':'')+cur()+' '+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const PC=v=>(v<0?'-':'')+Math.abs(v).toFixed(2)+'%';
+const r2=v=>Math.round(v*100)/100;
+const FP=v=>cur()+' '+v.toLocaleString('en-US',{maximumFractionDigits:2}),FQ=v=>r2(v)+'%';
+const FMT={rcap:FP,rent:FP,rsp:FP,rtp:FP,rrk:FQ,rspp:FQ,rtpp:FQ,rmg:FQ};
+function setIf(id,v){if(document.activeElement!==$(id))$(id).value=isFinite(v)?(FMT[id]?FMT[id](v):r2(v)):''}
+function cfLabels(){
+ const c=T[L].cf;
+ [['rT','T'],['rS','S'],['rbL','L'],['rbS','Sh'],['rOt','ot'],['rOtB','otv'],['rCapL','cap'],['rRkL','rk'],['rEL','e'],['rTL','tg'],['rTpL','tgp'],['rSL','st'],['rSpL','stp'],['rQk','qt'],['rQL','q'],['rqa','auto'],['rMgL','mg'],['rLvL','lv'],
+  ['rRes','res'],['rAk','act'],['rCvk','cv'],['rMrk','mr'],['rRRk','rr'],['rRtk','rt'],['rCpk','cp'],['rClk','cl'],['rFpk','fp'],['rFlk','fl'],['rRck','rc'],
+  ['rslH','slH'],['rocH','ocH'],['rA2','act'],['rA3','act'],['rSp2','sp'],['rLp2','lp'],['rQ2','qt'],['rQ3','qt'],['rG1','yes'],['rG2','yes'],['rMkL','mk'],['rCapK','capk'],['rOL','ol'],['rTl','tl'],['rOS','os'],['rSp3','ospl'],['rSl3','osl'],['rN','N']]
+ .forEach(([id,k])=>$(id).textContent=c[k]);
+ ['rCapL','rEL','rTL','rSL'].forEach(id=>$(id).textContent=$(id).textContent.replace('$',cur()));
+  $('rgap').innerHTML=c.gap;
+}
+function calc(){
+ const c=T[L].cf,d=rdir,cap=nv('rcap'),rk=nv('rrk'),e=nv('rent'),mp=nv('rmg')/100,mk=+$('rmk').value||0,w=[];
+ let sp,spp,t,tp;
+ if(sM=='pct'){spp=nv('rspp');sp=e*(1-d*spp/100);setIf('rsp',sp)}else{sp=nv('rsp');spp=Math.abs(e-sp)/e*100;setIf('rspp',spp)}
+ if(tM=='price'){t=nv('rtp');tp=d*(t-e)/e*100;setIf('rtpp',Math.abs(tp))}else{tp=nv('rtpp');t=e*(1+d*tp/100);setIf('rtp',t)}
+ const pu=d*(e-sp),ru=d*(t-e),buy=d>0,ex=buy?'SELL':'BUY';
+ $('rbL').className='l'+(buy?' on':'');$('rbS').className='s'+(buy?'':' on');
+ 
+ $('ract').textContent=buy?'BUY':'SELL';$('ract').className='act '+(buy?'up':'dn');
+ ['rslA','rocA'].forEach(i=>{$(i).textContent=ex;$(i).className='bg'+(buy?' s':'')});
+ ['rslH','rocH'].forEach(i=>$(i).className=buy?'sell':'buy');
+ $('rlv').textContent=mp>0?r2(1/mp)+'x':'–';
+ if(!(e>0)||!(cap>0)||!(mp>0)){$('rmsg').textContent='';return}
+ if(pu<=0)w.push(c.wS(d));
+ if(ru<=0)w.push(c.wT(d));
+ const ra=cap*(rk||0)/100;$('rra').textContent=c.ra+U(ra,2);
+ const auto=pu>0?Math.floor(ra/pu):0,q=ov===null?auto:ov;
+ if(ov===null&&document.activeElement!==$('rq'))$('rq').value=auto;
+ $('rqm').textContent=ov===null?c.auto:c.man;$('rqm').className='bg'+(ov===null?'':' s');
+ $('rqh').textContent=ov===null?c.qa:c.qm+auto;
+ const cv=q*e,mr=cv*mp,pf=q*Math.max(ru,0),ls=q*Math.max(pu,0),rr=pu>0?ru/pu:NaN;
+ $('rcv').textContent=U(cv);$('rmr').textContent=U(mr);$('rmrs').textContent=c.mrs.replace('{m}',r2(mp*100));
+ if(mr>cap)w.push(c.wM(U(mr)));
+ $('rrr').textContent=isFinite(rr)&&rr>0?'1 : '+rr.toFixed(1):'–';
+ document.querySelectorAll('#rch [data-r]').forEach(b=>b.classList.toggle('on',isFinite(rr)&&Math.abs(rr-b.dataset.r)<0.005));
+ if(isFinite(rr)&&rr>0){const a=rr>=3,b=rr>=2;$('rrt').textContent=c.rts[a?2:b?1:0];$('rrt').className=(a?'up':b?'blue':'dn')}else{$('rrt').textContent='–';$('rrt').className=''}
+ $('rqo').textContent=q.toLocaleString('en-US');
+ $('rcp').textContent=U(pf);$('rcpS').textContent=PC(cv?pf/cv*100:0)+' '+c.ocv.replace('% ','').replace(' %','');
+ $('rcl').textContent=U(-ls);$('rclS').textContent=PC(cv?-ls/cv*100:0)+' '+c.ocv.replace('% ','').replace(' %','');
+ $('rfp').textContent=U(pf);$('rfpS').textContent=PC(mr?pf/mr*100:0)+' '+c.om.replace('% ','').replace(' %','');
+ $('rfl').textContent=U(-ls);$('rflS').textContent=PC(mr?-ls/mr*100:0)+' '+c.om.replace('% ','').replace(' %','');
+ $('rrc').textContent=PC(-ls/cap*100);$('rrcS').textContent=U(-ls);
+ if(rk>0&&ls>ra*1.0001&&ov!==null)w.push(c.wQ(U(ls,2),U(ra,2)));
+ const gp=GAP[mk];$('rocC').textContent=CAPS[mk]+'% '+c.mx;
+ if(!(gp>0))w.push(c.wG);
+ const lim=sp-d*(gp>0?gp:0);
+ $('rslS').textContent=U(sp,2);$('rslL').textContent=U(lim,2);$('rslQ').textContent=q;
+ $('rocT').textContent=U(t,2);$('rocS').textContent=U(sp,2);$('rocL').textContent=U(lim,2);$('rocQ').textContent=q;
+ if(tp>CAPS[mk])w.push(c.wC(tp.toFixed(1),CAPS[mk]));
+ $('rmsg').innerHTML=w.join('<br>');
+}
+$('v6').addEventListener('input',ev=>{const id=ev.target.id;
+ if(id=='rspp')sM='pct';if(id=='rsp')sM='price';if(id=='rtp')tM='price';if(id=='rtpp')tM='pct';
+ if(id=='rq'){const v=parseInt(ev.target.value,10);ov=isNaN(v)?null:Math.max(v,0)}
+ calc()});
+$('v6').addEventListener('focusin',ev=>{const id=ev.target.id;if(FMT[id]){const v=nv(id);if(isFinite(v)){ev.target.value=v;ev.target.select()}}});
+$('v6').addEventListener('focusout',ev=>{const id=ev.target.id;if(FMT[id]){const v=nv(id);if(isFinite(v))ev.target.value=FMT[id](v)}});
+$('rmk').onchange=()=>{cfLabels();['rcap','rent','rtp','rsp'].forEach(id=>{const v=nv(id);if(isFinite(v))$(id).value=FP(v)});calc()};
+$('rqa').onclick=()=>{ov=null;calc();$('rq').blur()};
+$('rch').onclick=ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const e=nv('rent'),sp=sM=='pct'?e*(1-rdir*nv('rspp')/100):nv('rsp'),dd=rdir*(e-sp);if(!(dd>0))return;$('rtp').value=FP(r2(e+rdir*dd*(+b.dataset.r)));tM='price';calc()};
+$('rdirB').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;rdir=+b.dataset.d;const e=nv('rent');if(tM=='price'){$('rtp').value=FP(r2(e*(1+rdir*nv('rtpp')/100)))}calc()};
+let tvLang=null;
+function tvAdd(el,src,cfg){el.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';const sc=document.createElement('script');sc.src=src;sc.async=true;sc.text=JSON.stringify(cfg);el.firstChild.appendChild(sc)}
+function tv(){
+ if(tvLang===L)return;tvLang=L;const t=T[L],loc=L=='zh'?'zh_CN':'en',sy=a=>a.map(([s,d])=>({s,d}));
+ $('hmT').textContent=t.hmT;$('hmS').textContent=t.hmS;$('moT').textContent=t.moT;
+ $('tvHeat').style.height=$('tvOver').style.height='';
+ tvAdd($('tvHeat'),'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js',{exchanges:[],dataSource:'SPX500',grouping:'sector',blockSize:'market_cap_basic',blockColor:'change',locale:loc,symbolUrl:'',colorTheme:'light',hasTopBar:true,isDataSetEnabled:false,isZoomEnabled:true,hasSymbolTooltip:true,isMonoSize:false,width:'100%',height:'100%'});
+ tvAdd($('tvOver'),'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js',{colorTheme:'light',dateRange:'12M',showChart:true,locale:loc,width:'100%',height:'100%',largeChartUrl:'',isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,
+  tabs:[{title:t.tvTabs[0],symbols:sy([['FOREXCOM:SPXUSD','S&P 500'],['FOREXCOM:NSXUSD','Nasdaq 100'],['FOREXCOM:DJI','Dow 30'],['AMEX:IWM','Russell 2000 (IWM)'],['NASDAQ:SMH','Semis (SMH)']])},
+   {title:t.tvTabs[1],symbols:sy([['NYSE:JPM','JPMorgan Chase'],['NYSE:WFC','Wells Fargo'],['NYSE:BAC','Bank of America'],['NYSE:HSBC','HSBC'],['NYSE:C','Citigroup'],['NYSE:MA','Mastercard'],['NYSE:V','Visa'],['NYSE:GS','Goldman Sachs']])},
+   {title:t.tvTabs[2],symbols:sy([['NASDAQ:NVDA','Nvidia'],['NASDAQ:AAPL','Apple'],['NASDAQ:MSFT','Microsoft'],['NASDAQ:AVGO','Broadcom'],['NYSE:ORCL','Oracle'],['NASDAQ:AMD','AMD']])},
+   {title:t.tvTabs[3],symbols:sy([['NASDAQ:GOOGL','Alphabet'],['NASDAQ:META','Meta'],['NASDAQ:AMZN','Amazon'],['NASDAQ:NFLX','Netflix'],['NYSE:DIS','Disney'],['NYSE:UBER','Uber']])}]});
+ setTimeout(()=>{['tvHeat','tvOver'].forEach(id=>{if(tvLang===L&&!$(id).querySelector('iframe')){$(id).innerHTML='<p class="tvn">'+T[L].tvFail+'</p>';$(id).style.height='auto'}})},7000);
+}
+function show(i){tab=i;[0,1,2,3,4,5,6].forEach(j=>$('v'+j).hidden=j!=i);render();window.scrollTo(0,0)}
+function save(){try{localStorage.setItem('fp-lang',L)}catch(e){}}
+$('en').onclick=()=>{L='en';save();render()};$('zh').onclick=()=>{L='zh';save();render()};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.t)};
+$('radial').onclick=e=>{const g=e.target.closest('.node');if(g){sel=+g.dataset.i;radial()}};
+$('radial').onkeydown=e=>{const g=e.target.closest('.node');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();sel=+g.dataset.i;radial()}};
+try{L=localStorage.getItem('fp-lang')||'en'}catch(e){}
+const ro=new ResizeObserver(radial);ro.observe($('radial'));
+cfLabels();
+fixed();render();
+}
+</script>
+</body>
+</html>
